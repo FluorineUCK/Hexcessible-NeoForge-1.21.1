@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import dev.tizu.hexcessible.Hexcessible;
+import dev.tizu.hexcessible.Utils;
 import dev.tizu.hexcessible.accessor.CastRef;
 import dev.tizu.hexcessible.accessor.CastingInterfaceAccessor.State;
 
@@ -18,7 +19,7 @@ public final class MouseDrawing extends DrawState {
         var internals = castref.internals();
         if (internals.getState() != State.DRAWING)
             return;
-        var sig = internals.getPattern().getAngles();
+        var sig = Utils.angles(internals.getPattern());
         var size = (int) castref.hexSize() * 2;
         KeyboardDrawing.render(ctx, mx + size, my, sig, false,
                 Hexcessible.cfg().mouseDraw.tooltip, 0);

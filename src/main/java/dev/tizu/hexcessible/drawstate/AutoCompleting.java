@@ -64,6 +64,11 @@ public final class AutoCompleting extends DrawState {
     }
 
     @Override
+    public boolean capturesKeyboardInput() {
+        return true;
+    }
+
+    @Override
     public void onKeyPress(int keyCode, int modifiers) {
         var unlocked = getUnlockedSuggestions();
         if (noDistract())

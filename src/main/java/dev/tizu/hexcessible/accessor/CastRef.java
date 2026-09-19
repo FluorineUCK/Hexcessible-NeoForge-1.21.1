@@ -5,6 +5,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.Nullable;
@@ -15,10 +16,13 @@ import at.petrak.hexcasting.api.casting.math.HexAngle;
 import at.petrak.hexcasting.api.casting.math.HexCoord;
 import at.petrak.hexcasting.api.casting.math.HexDir;
 import at.petrak.hexcasting.api.casting.math.HexPattern;
+import at.petrak.hexcasting.api.casting.math.HexSignature;
 import at.petrak.hexcasting.client.gui.GuiSpellcasting;
 import at.petrak.hexcasting.common.msgs.MsgNewSpellPatternC2S;
 import at.petrak.hexcasting.xplat.IClientXplatAbstractions;
 import dev.tizu.hexcessible.Utils;
+import dev.tizu.hexcessible.interop.HexDebugSpellcastingBridge;
+import dev.tizu.hexcessible.interop.PatternSubmissionRouter;
 
 public class CastRef {
     private final GuiSpellcasting castui;
@@ -27,6 +31,8 @@ public class CastRef {
     private final List<ResolvedPattern> patterns;
     private final Set<HexCoord> usedSpots;
     private final Runnable stopDrawing;
+    private final @Nullable BiConsumer<HexPattern, Integer> splicingSubmitter;
+    private @Nullable DrawingViewport drawingViewport;
     private boolean canTypeHere = true;
 
     public CastRef(GuiSpellcasting castui, CastingInterfaceAccessor accessor,
@@ -38,6 +44,7 @@ public class CastRef {
         this.patterns = patterns;
         this.usedSpots = usedSpots;
         this.stopDrawing = stopDrawing;
+        this.splicingSubmitter = HexDebugSpellcastingBridge.findSubmitter(castui);
     }
 
     public HexCoord pxToCoord(Vec2 px) {
@@ -50,6 +57,12 @@ public class CastRef {
 
     public float hexSize() {
         return castui.hexSize();
+    }
+
+    public void setDrawingViewport(int minX, int minY, int maxX, int maxY) {
+        drawingViewport = new DrawingViewport(minX, minY, maxX, maxY,
+                castui.width, castui.height);
+        ((DrawStateMixinAccessor) (Object) castui).setDrawingViewport(drawingViewport);
     }
 
     public void closeUI() {
@@ -69,16 +82,24 @@ public class CastRef {
     }
 
     public boolean isValidPatternAddition(HexPattern pat, HexDir next) {
-        return new HexPattern(pat.getStartDir(), pat.getAngles())
-                .tryAppendDir(next);
+        var builder = new HexSignature.Builder();
+        try {
+            for (var angle : pat.getSignature()) builder.addAngle(angle);
+            builder.addAngle(next.angleFrom(Utils.finalDir(pat)));
+            return true;
+        } catch (IllegalStateException ignored) {
+            return false;
+        }
     }
 
     public boolean isValidPatternAddition(HexPattern pat, HexAngle next) {
-        return isValidPatternAddition(pat, pat.finalDir().rotatedBy(next));
+        return isValidPatternAddition(pat, Utils.finalDir(pat).rotatedBy(next));
     }
 
     public boolean isVisible(HexCoord coord) {
         var pos = coordToPx(coord);
+        if (drawingViewport != null)
+            return drawingViewport.contains(pos.x, pos.y);
         return pos.x >= 0 && pos.x < castui.width
                 && pos.y >= 0 && pos.y < castui.height;
     }
@@ -87,8 +108,9 @@ public class CastRef {
         this.patterns.add(new ResolvedPattern(pat, start,
                 ResolvedPatternType.UNRESOLVED));
         this.usedSpots.addAll(pat.positions(start));
-        IClientXplatAbstractions.INSTANCE.sendPacketToServer(
-                new MsgNewSpellPatternC2S(handOpenedWith, pat, patterns));
+        PatternSubmissionRouter.submit(pat, patterns.size(), splicingSubmitter,
+                (pattern, index) -> IClientXplatAbstractions.INSTANCE.sendPacketToServer(
+                        new MsgNewSpellPatternC2S(handOpenedWith, pattern, patterns)));
     }
 
     public void stopDrawing() {
@@ -110,7 +132,7 @@ public class CastRef {
         queue.add(start);
         visited.add(start); // so that start doesn't get re-queued
 
-        var dirs = Utils.hexDirs(pat.getStartDir());
+        var dirs = Utils.hexDirs(pat.getOrientation());
         while (!queue.isEmpty()) {
             HexCoord current = queue.poll();
             for (HexDir startDir : dirs)
@@ -142,7 +164,7 @@ public class CastRef {
         if (isUsed(current))
             return false;
 
-        for (HexAngle angle : pat.getAngles()) {
+        for (HexAngle angle : pat.getSignature()) {
             dir = dir.rotatedBy(angle);
             current = current.plus(dir);
             if (isUsed(current))

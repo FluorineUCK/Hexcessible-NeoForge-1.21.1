@@ -55,6 +55,11 @@ public final class AliasChanging extends DrawState {
     }
 
     @Override
+    public boolean capturesKeyboardInput() {
+        return true;
+    }
+
+    @Override
     public void onKeyPress(int keyCode, int modifiers) {
         var ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
         switch (keyCode) {

@@ -36,6 +36,38 @@ repositories {
     maven { url "https://thedarkcolour.github.io/KotlinForForge/" }
     maven { url "https://maven.theillusivec4.top/" }
 }
+def currentWorkspaceDir = projectDir.parentFile.canonicalFile
+if (currentWorkspaceDir.name != 'workspace' || currentWorkspaceDir.parentFile.name != 'pre53-remediation') {
+    throw new GradleException("Unexpected pre53 workspace root: ${currentWorkspaceDir}")
+}
+def sha256File = { File file ->
+    def digest = java.security.MessageDigest.getInstance('SHA-256')
+    file.withInputStream { input ->
+        byte[] buffer = new byte[1024 * 1024]
+        for (int read = input.read(buffer); read >= 0; read = input.read(buffer)) {
+            if (read > 0) digest.update(buffer, 0, read)
+        }
+    }
+    digest.digest().encodeHex().toString()
+}
+def verifiedHexDebugCommonDev = new File(
+    currentWorkspaceDir,
+    '06-hexdebug-neoforge-port/Common/build/devlibs/hexdebug-common-0.9.0+1.21.1-SNAPSHOT-dev.jar'
+).canonicalFile
+if (!verifiedHexDebugCommonDev.toPath().startsWith(currentWorkspaceDir.toPath())) {
+    throw new GradleException("HexDebug Common dev jar escapes the pre53 workspace: ${verifiedHexDebugCommonDev}")
+}
+if (!verifiedHexDebugCommonDev.isFile()) {
+    throw new GradleException("Missing verified HexDebug Common dev jar: ${verifiedHexDebugCommonDev}")
+}
+def expectedHexDebugCommonDevSha256 = '49d5e29717ccc320aa57ca729222093a332238f50f2244fb98dade8051683a71'
+def actualHexDebugCommonDevSha256 = sha256File(verifiedHexDebugCommonDev)
+if (actualHexDebugCommonDevSha256 != expectedHexDebugCommonDevSha256) {
+    throw new GradleException(
+        "Stale verified HexDebug Common dev jar: ${verifiedHexDebugCommonDev}; " +
+        "expected ${expectedHexDebugCommonDevSha256}, got ${actualHexDebugCommonDevSha256}"
+    )
+}
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -44,6 +76,7 @@ dependencies {
     neoForge "net.neoforged:neoforge:${project.neo_forge_version}"
 
     compileOnly files("libs/hexcasting-neoforge-${project.minecraft_version}-${project.hexcasting_version}.jar")
+    compileOnly files(verifiedHexDebugCommonDev)
     runtimeOnly files("libs/hexcasting-neoforge-${project.minecraft_version}-${project.hexcasting_version}.jar")
     runtimeOnly files("libs/paucal-${project.paucal_version}+${project.minecraft_version}-neoforge.jar")
     runtimeOnly files("libs/inline-${project.minecraft_version}-${project.inline_version}-neoforge-devruntime.jar")
@@ -99,3 +132,4 @@ publishing {
         }
     }
 }
+

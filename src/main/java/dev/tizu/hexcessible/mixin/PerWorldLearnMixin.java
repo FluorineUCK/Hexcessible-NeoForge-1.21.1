@@ -29,10 +29,8 @@ public class PerWorldLearnMixin {
 		if (scrollData == null) return;
 		var scrollAction = stack.get(HexDataComponents.ACTION.get());
 		if (scrollAction == null) return;
-
 		var angles = new ArrayList<HexAngle>();
-		var anglesB = scrollData.getAngles();
-		for (var i = 0; i < anglesB.size(); i++) angles.add(anglesB.get(i));
+		for (var angle : scrollData.getSignature()) angles.add(angle);
 
 		var pat = PatternEntries.INSTANCE.get()
 			.stream()

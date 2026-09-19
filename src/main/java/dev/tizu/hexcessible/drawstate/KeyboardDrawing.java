@@ -26,6 +26,8 @@ import dev.tizu.hexcessible.entries.PatternEntries;
 public final class KeyboardDrawing extends DrawState {
     public static final List<Character> validSig = List.of(
             'q', 'w', 'e', 'a', 'd', 'Q', 'W', 'E', 'A', 'D');
+    public static final List<Character> validAbsSig = List.of(
+            'q', 'e', 'a', 'd', 'z', 'c', 'Q', 'E', 'A', 'D', 'Z', 'C');
     public static final int COLOR1 = 0xff_64c8ff;
     public static final int COLOR2 = 0xff_fecbe6;
     public static final int COLOR3 = 0xaa_363a4f;
@@ -87,7 +89,7 @@ public final class KeyboardDrawing extends DrawState {
         }
 
         var mutated = castref.findClosestAvailable(origin,
-                new HexPattern(originDir, sig));
+                Utils.pattern(originDir, sig));
         if (mutated == null) {
             start = null;
             startDir = null;
@@ -98,9 +100,9 @@ public final class KeyboardDrawing extends DrawState {
         start = mutated.coord();
         startDir = mutated.startDir();
 
-        var pat = new HexPattern(startDir, sig);
+        var pat = Utils.pattern(startDir, sig);
         end = Utils.finalPos(start, pat);
-        endDir = pat.finalDir();
+        endDir = Utils.finalDir(pat);
     }
 
     @Override
@@ -120,15 +122,26 @@ public final class KeyboardDrawing extends DrawState {
     public void onCharType(char chr) {
         if (!Hexcessible.cfg().keyboardDraw.allow)
             return;
-        if (Character.toLowerCase(chr) == 's') { // go back
+        if (Character.toLowerCase(chr) == 's') {
             removeCharFromSig();
-        } else if (validSig.contains(chr)) { // valid
+        } else if (Hexcessible.cfg().keyboardDraw.relative && validSig.contains(chr)) {
             var angle = Utils.angle(chr);
             if (canGo(angle)) {
                 sig.add(angle);
                 recalculateNewAll();
             }
+        } else if (!Hexcessible.cfg().keyboardDraw.relative && validAbsSig.contains(chr)) {
+            var angle = Utils.angle(chr, endDir);
+            if (canGo(angle)) {
+                sig.add(angle);
+                recalculateNewAll();
+            }
         }
+    }
+
+    @Override
+    public boolean capturesKeyboardInput() {
+        return true;
     }
 
     @Override
@@ -164,7 +177,7 @@ public final class KeyboardDrawing extends DrawState {
         recalculateNewAll();
         if (start == null)
             return;
-        castref.execute(new HexPattern(startDir, sig), start);
+        castref.execute(Utils.pattern(startDir, sig), start);
         requestExit();
     }
 
@@ -217,7 +230,7 @@ public final class KeyboardDrawing extends DrawState {
         if (start == null || startDir == null)
             return;
         var mat = ctx.pose().last().pose();
-        var pat = new HexPattern(startDir, sig);
+        var pat = Utils.pattern(startDir, sig);
         var duplicates = RenderLib.findDupIndices(pat.positions());
 
         var points = new ArrayList<Vec2>();
@@ -237,7 +250,9 @@ public final class KeyboardDrawing extends DrawState {
         var endpx = castref.coordToPx(end);
         for (var angle : HexAngle.values()) {
             var pos = end.plus(endDir.rotatedBy(angle));
-            var charstr = Utils.angle(angle);
+            var charstr = Hexcessible.cfg().keyboardDraw.relative
+                    ? Utils.angle(angle)
+                    : String.valueOf(Utils.absAngle(endDir.rotatedBy(angle)));
             if (castref.isUsed(pos) || !canGo(angle) || charstr == null)
                 continue;
             var px = castref.coordToPx(pos);
@@ -254,7 +269,7 @@ public final class KeyboardDrawing extends DrawState {
     private boolean canGo(@Nullable HexAngle angle) {
         if (angle == null || startDir == null)
             return false;
-        var pat = new HexPattern(this.startDir, new ArrayList<>(sig));
+        var pat = Utils.pattern(this.startDir, new ArrayList<>(sig));
         return castref.isValidPatternAddition(pat, angle);
     }
 
@@ -332,8 +347,8 @@ public final class KeyboardDrawing extends DrawState {
         var keys = new HashMap<String, String>();
 
         if (Hexcessible.cfg().keyboardDraw.allow) {
-            var kbdChars = String.join("/", KeyboardDrawing.validSig
-                    .subList(0, KeyboardDrawing.validSig.size() / 2).stream()
+            var all = Hexcessible.cfg().keyboardDraw.relative ? KeyboardDrawing.validSig : KeyboardDrawing.validAbsSig;
+            var kbdChars = String.join("/", all.subList(0, all.size() / 2).stream()
                     .map(Object::toString).toList());
             keys.put(kbdChars, "draw_start");
             keys.put("bksp/s", "undo");
@@ -346,3 +361,4 @@ public final class KeyboardDrawing extends DrawState {
         return keys;
     }
 }
+

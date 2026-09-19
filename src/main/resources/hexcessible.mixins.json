@@ -1,27 +1,29 @@
 {
-	"required": true,
-	"package": "dev.tizu.hexcessible.mixin",
-	"compatibilityLevel": "JAVA_21",
-	"minVersion": "0.8",
-	"client": [
-		"DrawStateMixin",
-		"DrawStateScreenMixin",
-		"DrawStateParentElemMixin",
-		"FloatiesMixin",
-		"DimmedMixin",
-		"KeyDocsScreenMixin",
-		"PerWorldLearnMixin",
-		"NoHexicalWalkMixin",
-		"NoHexicalEvokeMixin",
-		"RenderLibMixin"
-	],
-	"injectors": {
-		"defaultRequire": 1
-	},
-	"overwrites": {
-		"requireAnnotations": true
-	},
-	"mixinextras": {
-		"minVersion": "0.5.0"
-	}
+  "required": true,
+  "package": "dev.tizu.hexcessible.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+    "DrawStateMixin",
+    "DrawStateScreenMixin",
+    "DrawStateParentElemMixin",
+    "DrawStateHexdbgInteropMixin",
+    "DrawStateHexdbgInteropParentElemMixin",
+    "FloatiesMixin",
+    "DimmedMixin",
+    "KeyDocsScreenMixin",
+    "PerWorldLearnMixin",
+    "NoHexicalWalkMixin",
+    "NoHexicalEvokeMixin",
+    "RenderLibMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "mixinextras": {
+    "minVersion": "0.5.0"
+  }
 }

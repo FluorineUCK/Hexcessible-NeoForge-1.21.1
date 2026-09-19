@@ -32,6 +32,15 @@ public sealed class DrawState
         // no-op
     }
 
+    public void setDrawingViewport(int minX, int minY, int maxX, int maxY) {
+        castref.setDrawingViewport(minX, minY, maxX, maxY);
+    }
+
+    /** Whether this state owns keyboard shortcuts instead of its host screen. */
+    public boolean capturesKeyboardInput() {
+        return false;
+    }
+
     public void onMouseMove(double mx, double my) {
         // no-op
     }
@@ -104,3 +113,4 @@ public sealed class DrawState
     }
 
 }
+

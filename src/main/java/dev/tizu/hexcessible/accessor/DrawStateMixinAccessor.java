@@ -3,6 +3,7 @@ package dev.tizu.hexcessible.accessor;
 import org.jetbrains.annotations.Nullable;
 
 import at.petrak.hexcasting.api.casting.math.HexPattern;
+import dev.tizu.hexcessible.accessor.DrawingViewport;
 import dev.tizu.hexcessible.drawstate.DrawState;
 
 public interface DrawStateMixinAccessor {
@@ -12,6 +13,9 @@ public interface DrawStateMixinAccessor {
     HexPattern getPatternAt(int x, int y);
 
     void disallowTyping();
+
+    void setDrawingViewport(DrawingViewport viewport);
+
 
     boolean hexcessible$drawEnd();
 }

@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -28,6 +29,7 @@ import dev.tizu.hexcessible.Hexcessible;
 import dev.tizu.hexcessible.accessor.CastRef;
 import dev.tizu.hexcessible.accessor.CastingInterfaceAccessor;
 import dev.tizu.hexcessible.accessor.DrawStateMixinAccessor;
+import dev.tizu.hexcessible.accessor.DrawingViewport;
 import dev.tizu.hexcessible.drawstate.DrawState;
 import dev.tizu.hexcessible.entries.PatternEntries;
 
@@ -39,6 +41,8 @@ public class DrawStateMixin implements DrawStateMixinAccessor {
     private DrawState state;
     @Unique
     private boolean noActing;
+    @Unique
+    private @Nullable DrawingViewport drawingViewport;
 
     @Shadow(remap = false)
     private InteractionHand handOpenedWith;
@@ -124,9 +128,9 @@ public class DrawStateMixin implements DrawStateMixinAccessor {
         for (var hint : hints.entrySet()) {
             var text = Component.empty()
                     .append(Component.literal(hint.getKey() + " ")
-                            .withStyle(ChatFormatting.GRAY))
+                            .withStyle(ChatFormatting.WHITE))
                     .append(Component.translatable("hexcessible.hint." + hint.getValue())
-                            .withStyle(ChatFormatting.DARK_GRAY));
+                            .withStyle(ChatFormatting.GRAY));
             ctx.drawString(Minecraft.getInstance().font,
                     text, x, y, 0xFFFFFF);
             y -= 10;
@@ -138,6 +142,30 @@ public class DrawStateMixin implements DrawStateMixinAccessor {
         if (!state.allowStartDrawing())
             return false;
         return original.call(mxOut, myOut);
+    }
+
+    @Inject(method = "hexSize", at = @At("RETURN"), cancellable = true, remap = false)
+    private void hexcessible$scaleEmbeddedHexSize(CallbackInfoReturnable<Float> info) {
+        if (drawingViewport != null)
+            info.setReturnValue(info.getReturnValue() * drawingViewport.scale());
+    }
+
+    @Inject(method = "coordToPx", at = @At("RETURN"), cancellable = true, remap = false)
+    private void hexcessible$translateEmbeddedCoordinate(HexCoord coord,
+            CallbackInfoReturnable<Vec2> info) {
+        if (drawingViewport == null)
+            return;
+        var point = info.getReturnValue();
+        info.setReturnValue(new Vec2(drawingViewport.translateX(point.x),
+                drawingViewport.translateY(point.y)));
+    }
+
+    @ModifyVariable(method = "pxToCoord", at = @At("HEAD"), argsOnly = true, remap = false)
+    private Vec2 hexcessible$untranslateEmbeddedCoordinate(Vec2 point) {
+        if (drawingViewport == null)
+            return point;
+        return new Vec2(drawingViewport.untranslateX(point.x),
+                drawingViewport.untranslateY(point.y));
     }
 
     @Override
@@ -162,4 +190,10 @@ public class DrawStateMixin implements DrawStateMixinAccessor {
     public void disallowTyping() {
         castref.disallowTyping();
     }
+
+    @Override
+    public void setDrawingViewport(DrawingViewport viewport) {
+        drawingViewport = viewport;
+    }
+
 }

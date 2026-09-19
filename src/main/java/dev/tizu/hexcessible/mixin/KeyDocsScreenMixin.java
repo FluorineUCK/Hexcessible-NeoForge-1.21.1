@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import at.petrak.hexcasting.api.casting.math.HexPattern;
 import at.petrak.hexcasting.client.gui.GuiSpellcasting;
 import dev.tizu.hexcessible.Hexcessible;
+import dev.tizu.hexcessible.Utils;
 import dev.tizu.hexcessible.HexcessibleConfig.KeyDocs;
 import dev.tizu.hexcessible.accessor.DrawStateMixinAccessor;
 import dev.tizu.hexcessible.drawstate.Idling;
@@ -68,7 +69,7 @@ public class KeyDocsScreenMixin {
     boolean openHexbookEntry(HexPattern pat, int keycode, int modifiers) {
         if (pat == null)
             return false;
-        var ptrn = PatternEntries.INSTANCE.getFromSig(pat.getAngles());
+        var ptrn = PatternEntries.INSTANCE.getFromSig(Utils.angles(pat));
         if (ptrn == null)
             return false;
         var entry = BookEntries.INSTANCE.getBookEntryFor(ptrn.id().toString());
